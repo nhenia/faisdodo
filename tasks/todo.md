@@ -1,28 +1,28 @@
-# Fais DoDo — to-do
+# Vespers: to-do
 
-Goal: anyone in New Orleans finds a happy hour that's on right now, near them, in under 60 seconds.
-Base: cloned from Moyster `feature/finder-v2` on 2026-11-10 (engine identical; skin and data still Moyster's).
+Goal: anyone in New Orleans, grandma or a bartender off shift, finds a confirmed happy hour that's on right now in under 60 seconds.
 
-## Done
-- [x] Clone Moyster finder v2 into nhenia/faisdodo (without the 208 MB oyster design scrapbook)
-- [x] Own web address `/faisdodo`, own offline cache, own saved-spots storage (no collisions with Moyster on nhenia.github.io)
-- [x] README
-- [x] Happy hour data robot: map, Orleans-Parish fence, link check, specials-page fingerprints, price check, "Happy hours to re-check" issue
-- [x] Verified: type-check, 9/9 unit tests, build, deploy asset checks, 23/23 browser checks, robot dry-run against a fake internet
-- [x] Chalkboard bounty: text-a-photo inbox (Cloudflare Worker), reading with Claude, auto-publish for registered bartenders, pull request otherwise
-  - Verified: 8 rule tests, signature check matches Twilio's official library, 6 end-to-end scenarios with a fake internet, actionlint clean
-  - Not yet live: needs the secrets and accounts in chalkboard/SETUP.md
-- [ ] Show the board photo in each bar's details sheet (data is already there: `board`)
+## Done (2026-12-06, fresh start)
+- [x] Fresh branch `vespers` in nhenia/faisdodo, built from the Clutched (moystermoi) engine
+- [x] Dataset: 50 audit bars checked against their own sites; 13 confirmed, 3 leads, 30 on the call list
+- [x] Every confirmed bar mapped with the US Census geocoder
+- [x] Look: black night, bone ink, Spanish moss, one moon (full = something lit), blackletter wordmark
+- [x] Rod (default), Map, List, details sheet with proof; welcome only on first visit
+- [x] "Only what's lit": leads never glow; confirmations older than 21 days fade to Call first
+- [x] Data robot (map, Orleans Parish fence, link check, page fingerprints) and verify-happy-hours skill
+- [x] Verified: 9 logic/data tests, typecheck, build, 38 browser checks (phone + desktop, axe audit)
 
-## Next (reskin)
-- [ ] Final name + visual concept
-- [ ] Palette, type, artwork, markers, icons
-- [ ] UI wording oyster → happy hour; rename oyster files/classes
-- [ ] Data model: `kind` → drink categories; "Cheapest" sort for drinks
-- [ ] Real venue list with sources
-- [ ] Turn on GitHub Pages (Settings → Pages → Source: GitHub Actions)
+## Next
+- [ ] Merge the pull request, then Settings → Pages → Source: GitHub Actions
+- [ ] Phone round: the call list (`data/call-list.json`) and the 3 leads, with the Launch Kit script
+- [ ] Weekly Y/N text check-in (agent turns replies into updates). Needs an SMS number and a decision on the provider
+- [ ] Public corrections list after a month's grace (decided, not built)
+- [ ] Copper Vine, Couvant, Bacchanal, Lüke, Cane & Table, Maypop, Toups: ask for their specials (sites post times only)
+- [ ] Toups Meatery: its site lists two sets of opening hours; ask which is right
+- [ ] Costera: which days is 4–6 pm?
+- [ ] Decide where "Report a mistake" goes (now a GitHub issue; a form or text line would suit bartenders better)
+- [ ] Rename the repo to `vespers` (GitHub Settings → rename) so the address reads nhenia.github.io/vespers
 
-## Notes / lessons
-- Browser tests need the build and the preview server at the same address: `FIGMA_PUBLIC_URL=/faisdodo pnpm build` then `FIGMA_PUBLIC_URL=/faisdodo pnpm preview --port 4173`, and pass `http://localhost:4173/faisdodo/` to `tests/e2e.py`.
-- Moyster's service worker deletes every cache that isn't its own. Fais DoDo only deletes `faisdodo-*` caches. Moyster should get the same fix, or it will wipe Fais DoDo's offline copy (same github.io address).
-- The robot can't reach the Census geocoder from the Claude sandbox; it was tested with mocked responses and runs for real in GitHub Actions.
+## Lessons
+- The sandbox can't reach map tiles or the Census geocoder; the web-fetch tool can. The robot runs for real in GitHub Actions.
+- Most bar sites post happy-hour times but not the specials. The app says "Specials aren't posted. Ask at the bar." rather than guessing.

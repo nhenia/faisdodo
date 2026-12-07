@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fais DoDo data robot — run by .github/workflows/refresh-data.yml
+// Vespers data robot — run by .github/workflows/refresh-data.yml
 // (every Monday and Thursday, and whenever src/deals.json changes), or locally with:  pnpm refresh-data
 //
 // Same rules as the Moyster robot it came from, plus three happy-hour jobs:
@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const file = path.join(root, "src", "deals.json")
-const UA = "FaisDoDo/1.0 (https://github.com/nhenia/faisdodo; data refresh)"
+const UA = "Vespers/1.0 (https://github.com/nhenia/faisdodo; data refresh)"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // --- The service area -------------------------------------------------------------------------
@@ -189,6 +189,7 @@ for (const venue of data.venues) {
 const fingerprints = {}
 await Promise.all(
   data.venues.map(async (venue) => {
+    if (!/^https?:/.test(venue.source)) return // confirmed by phone: nothing to fetch
     const page = await readPage(venue.source)
     if (!page.ok) return report.brokenLinks.push(venue.id)
     const text = visibleText(page.text)
@@ -197,9 +198,7 @@ await Promise.all(
     if (!print) return report.unreadable.push(venue.id) // PDF menu, image menu or JavaScript-only page
     fingerprints[venue.id] = print
     if (before[venue.id] && before[venue.id] !== print) report.changed.push(venue.id)
-    // A board photo from the last 30 days outranks the website, which is often the stale one.
-    const boardIsFresh = venue.board && venue.verified && Date.now() - Date.parse(venue.verified) < 30 * 864e5
-    if (!boardIsFresh && priceOnPage(venue.price, text) === false) report.priceMissing.push(venue.id)
+    if (venue.confidence === "confirmed" && priceOnPage(venue.price, text) === false) report.priceMissing.push(venue.id)
   }),
 )
 
@@ -222,7 +221,7 @@ await fs.writeFile(file, `${JSON.stringify(data, null, 2)}\n`)
 const named = (ids) => ids.map((id) => data.venues.find((v) => v.id === id)).filter(Boolean)
 const list = (items) => (items.length ? items.join(", ") : "none")
 const lines = [
-  "## Fais DoDo data robot",
+  "## Vespers data robot",
   `- Specials last verified by a person: **${data.updated}**`,
   `- Newly mapped: ${list(report.geocoded)}`,
   `- Could not map: ${list(report.unresolved)}`,

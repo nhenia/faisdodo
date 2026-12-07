@@ -1,148 +1,106 @@
-import json, os, sys, base64
-from playwright.sync_api import sync_playwright
+"""Browser checks for Vespers on a phone-sized and a desktop screen.
 
-OUT = os.environ.get("SHOTS", "test-screenshots")
-os.makedirs(OUT, exist_ok=True)
+Usage: python tests/e2e.py http://localhost:4173/
+Fakes the clock (Monday 4:30 pm and Monday 2 am in New Orleans) and the location (Jackson Square).
+"""
+import asyncio
+import sys
+
+from playwright.async_api import async_playwright
+
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:4173/"
-# 1x1 beige PNG standing in for street tiles (tile servers aren't reachable from this sandbox)
-TILE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89+7dfwAJbAPWPSaUhAAAAABJRU5ErkJggg==")
-PHOTON = {"features": [
-    {"geometry": {"coordinates": [-90.0715, 29.9511]}, "properties": {"name": "Canal Street", "city": "New Orleans", "state": "Louisiana"}},
-]}
-fails = []
-def check(cond, msg):
-    print(("PASS " if cond else "FAIL ") + msg)
-    if not cond: fails.append(msg)
+EVENING = "2026-12-07T22:30:00Z"  # Mon 4:30 pm in New Orleans
+DEAD_OF_NIGHT = "2026-12-08T08:00:00Z"  # Tue 2 am
+failures: list[str] = []
 
-def setup(ctx):
-    ctx.route("https://*.basemaps.cartocdn.com/**", lambda r: r.fulfill(status=200, content_type="image/png", body=TILE))
-    ctx.route("**/photon.komoot.io/**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(PHOTON)))
-    ctx.route("**/fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=""))
 
-with sync_playwright() as p:
-    b = p.chromium.launch()
+def check(ok: bool, what: str):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        failures.append(what)
 
-    # --- Mobile, location allowed, Tuesday 4:10pm New Orleans (happy hour live) ---
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
-                        geolocation={"latitude": 29.9547, "longitude": -90.0697}, permissions=["geolocation"])
-    setup(ctx)
-    page = ctx.new_page()
-    errors = []
+
+async def run(p, width: int, height: int):
+    b = await p.chromium.launch()
+    ctx = await b.new_context(
+        viewport={"width": width, "height": height},
+        geolocation={"latitude": 29.9575, "longitude": -90.063},
+        permissions=["geolocation"],
+    )
+    page = await ctx.new_page()
+    errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("console", lambda m: m.type == "error" and "ERR_TUNNEL" not in m.text and errors.append(m.text))
-    page.clock.install(time="2026-11-10T22:10:00Z")  # Tue 4:10pm CST
-    page.goto(URL)
-    page.wait_for_selector(".mf-pick")
-    page.wait_for_function("document.querySelector('.mf-origin strong').textContent.includes('You are here')")
-    check(page.locator(".mf-pick").count() == 3, "three instant picks")
-    first = page.locator(".mf-pick").first.inner_text()
-    check("min walk" in first, f"pick shows walking time ({first.splitlines()[2:4]})")
-    check(page.locator(".mf-hh.is-live").count() == 1, "happy hour ribbon is live at 4:10pm Tue")
-    check(page.locator(".mf-pick .mf-go").first.get_attribute("href").startswith("https://www.google.com/maps/dir/"), "walk link is walking directions")
-    check("travelmode=walking" in page.locator(".mf-pick .mf-go").first.get_attribute("href"), "directions are walking mode")
-    check(page.locator(".mf-pin").count() >= 3, f"oyster markers on map ({page.locator('.mf-pin').count()})")
-    page.wait_for_timeout(800)
-    page.screenshot(path=f"{OUT}/m1-near.png", full_page=False)
-    page.screenshot(path=f"{OUT}/m1-near-full.png", full_page=True)
+    await page.clock.install(time=EVENING)
+    await page.goto(URL)
+    tag = f"[{width}px]"
 
-    # map -> list sync
-    pin = page.locator(".mf-pin:not(.mf-cluster)").nth(1)
-    title = pin.get_attribute("title")
-    pin.click(force=True)
-    page.wait_for_timeout(400)
-    sel = page.locator(".is-selected .mf-pick-name, .mf-row.is-selected .mf-row-name")
-    check(sel.count() == 1 and title.upper() in sel.first.inner_text().upper(), f"marker click selects '{title}' in list")
-    # list -> map sync
-    page.locator(".mf-pick-main").nth(2).click()
-    page.wait_for_timeout(400)
-    name3 = page.locator(".mf-pick-name").nth(2).inner_text()
-    check(page.locator(".mf-pin.is-selected").get_attribute("title").upper() == name3.upper(), "card click highlights its marker")
+    check(await page.get_by_role("button", name="Follow the rod").is_visible(), f"{tag} first visit shows the welcome")
+    check("lit right now" in await page.inner_text("body"), f"{tag} welcome says how many are lit")
+    await page.get_by_role("button", name="Follow the rod").click()
+    await page.wait_for_timeout(800)
+    body = await page.inner_text("body")
+    check("Lit now" in body, f"{tag} the rod finds a lit bar")
+    check("where you are" in body, f"{tag} uses the device location")
+    href = await page.get_by_role("link", name="Walk there").first.get_attribute("href")
+    check(bool(href) and "travelmode=walking" in href, f"{tag} Walk there opens walking directions")
 
-    # happy hour mode
-    page.locator(".mf-mode-happy").click()
-    chips = page.locator(".mf-pick .mf-chip").all_inner_texts()
-    check(all("NOW" in c.upper() for c in chips), f"happy mode leads with live specials {chips}")
-    page.screenshot(path=f"{OUT}/m2-happy.png")
+    await page.get_by_role("button", name="Details").click()
+    await page.wait_for_timeout(300)
+    dialog = page.locator("dialog[open]")
+    check(await dialog.count() == 1, f"{tag} details sheet opens")
+    check("Confirmed on the bar's own" in await dialog.inner_text(), f"{tag} sheet shows the proof")
+    await page.keyboard.press("Escape")
+    await page.wait_for_timeout(200)
+    check(await page.locator("dialog[open]").count() == 0, f"{tag} Escape closes the sheet")
 
-    # cheapest mode
-    page.locator(".mf-mode-cheap").click()
-    prices = page.locator(".mf-pick .mf-price b").all_inner_texts()
-    check(all(x != "Market price" for x in prices), f"cheapest shows verified prices only {prices}")
-    page.screenshot(path=f"{OUT}/m3-cheap.png")
+    await page.get_by_role("button", name="List").click()
+    lst = await page.inner_text(".v-list")
+    check("Lit now" in lst and "Call first" in lst, f"{tag} list groups lit and call-first bars")
+    check(lst.index("Lit now") < lst.index("Call first"), f"{tag} lit bars come first")
+    check("Tujague" in lst.split("Call first")[1], f"{tag} a press-only lead is under Call first, not lit")
 
-    # map mode
-    page.locator(".mf-mode-map").click()
-    page.wait_for_timeout(600)
-    h = page.locator(".mf-map").bounding_box()["height"]
-    check(h > 400, f"map mode expands map ({int(h)}px)")
-    page.screenshot(path=f"{OUT}/m4-map.png")
+    await page.get_by_role("button", name="Map").click()
+    await page.wait_for_timeout(500)
+    check(await page.locator(".v-pin.is-lit").count() > 0, f"{tag} lit bars glow on the map")
 
-    # detail sheet + save persists
-    page.locator(".mf-mode-near").click()
-    page.locator(".mf-pick").first.get_by_role("button", name="Details").click()
-    check(page.locator(".mf-sheet h2").is_visible(), "detail sheet opens")
-    page.screenshot(path=f"{OUT}/m5-detail.png")
-    page.keyboard.press("Escape")
-    page.locator(".mf-pick").first.get_by_role("button", name="Save").click()
-    page.reload()
-    page.wait_for_selector(".mf-pick")
-    check("★" in page.locator(".mf-pick .mf-actions").first.inner_text(), "saved spot survives reload")
-    check(page.locator(".hero").count() == 1 and page.locator(".art-grid .art-card").count() == 10, "art journal below is intact")
-    check(not errors, f"no console errors {errors[:3]}")
-    ctx.close()
+    # Accessibility audit (axe-core) on the list view and the open sheet.
+    await page.get_by_role("button", name="List").click()
+    await page.add_script_tag(path="node_modules/axe-core/axe.min.js")
+    result = await page.evaluate("axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21aa']}).then(r => r.violations.map(v => v.id + ': ' + v.nodes.length))")
+    check(not result, f"{tag} axe: no WCAG A/AA violations {result}")
+    await page.locator(".v-row").first.click()
+    await page.wait_for_timeout(300)
+    result = await page.evaluate("axe.run(document.querySelector('dialog[open]'), {runOnly: ['wcag2a','wcag2aa','wcag21aa']}).then(r => r.violations.map(v => v.id + ': ' + v.nodes.length))")
+    check(not result, f"{tag} axe: details sheet clean {result}")
+    await page.keyboard.press("Escape")
 
-    # --- Mobile, location denied -> address fallback ---
-    ctx = b.new_context(viewport={"width": 375, "height": 740}, is_mobile=True, has_touch=True, permissions=[])
-    setup(ctx)
-    page = ctx.new_page()
-    page.clock.install(time="2026-11-10T15:00:00Z")  # Tue 9am: no happy hour yet
-    page.goto(URL)
-    page.wait_for_selector(".mf-search input", timeout=15000)
-    check(page.locator(".mf-alert").is_visible(), "denied location explains itself")
-    check(page.locator(".mf-pick").count() == 3, "picks still shown from French Quarter while denied")
-    check("NEXT HAPPY HOUR" in page.locator(".mf-hh").inner_text(), "ribbon shows next happy hour in the morning")
-    page.screenshot(path=f"{OUT}/m6-denied.png")
-    page.fill(".mf-search input", "canal st")
-    page.wait_for_selector(".mf-search-results button")
-    page.locator(".mf-search-results button").first.click()
-    check("Canal Street" in page.locator(".mf-origin strong").inner_text(), "address pick becomes the search center")
-    ctx.close()
+    sideways = await page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
+    check(not sideways, f"{tag} no sideways scrolling")
+    small = await page.evaluate(
+        """[...document.querySelectorAll('button, a')].filter(e => { const r = e.getBoundingClientRect();
+           return r.width && r.height && !e.closest('.leaflet-control-attribution, p') && (r.height < 44) }).map(e => e.textContent.trim())"""
+    )
+    check(not small, f"{tag} every button and standalone link is at least 44px tall {small[:4]}")
 
-    # --- Address search outage ---
-    ctx = b.new_context(viewport={"width": 375, "height": 740}, permissions=[])
-    setup(ctx)
-    ctx.unroute("**/photon.komoot.io/**")
-    ctx.route("**/photon.komoot.io/**", lambda r: r.abort())
-    ctx.unroute("https://*.basemaps.cartocdn.com/**")
-    ctx.route("https://*.basemaps.cartocdn.com/**", lambda r: r.abort())
-    page = ctx.new_page()
-    page.goto(URL)
-    page.wait_for_selector(".mf-search input", timeout=15000)
-    page.wait_for_timeout(300)
-    page.fill(".mf-search input", "bourbon")
-    page.wait_for_selector(".mf-search-state")
-    page.wait_for_timeout(600)
-    check("down" in page.locator(".mf-search-state").inner_text(), "address search failure is explained")
-    page.wait_for_selector(".mf-map-note", timeout=8000)
-    check(page.locator(".mf-map-note").count() == 1 and page.locator(".mf-pin").count() >= 3, "tile outage explained, markers still shown")
-    ctx.close()
+    # Second visit at 2 am: straight to the app, nothing lit, says so honestly.
+    page2 = await ctx.new_page()
+    await page2.clock.install(time=DEAD_OF_NIGHT)
+    await page2.goto(URL)
+    await page2.wait_for_timeout(600)
+    body2 = await page2.inner_text("body")
+    check("Follow the rod" not in body2, f"{tag} returning visitors skip the welcome")
+    check("Nothing's lit" in body2 or "Next to light" in body2, f"{tag} at 2 am the rod says nothing is lit")
 
-    # --- Desktop ---
-    ctx = b.new_context(viewport={"width": 1440, "height": 900}, geolocation={"latitude": 29.9547, "longitude": -90.0697}, permissions=["geolocation"])
-    setup(ctx)
-    page = ctx.new_page()
-    page.clock.install(time="2026-11-10T22:10:00Z")
-    page.goto(URL)
-    page.wait_for_selector(".mf-pick")
-    page.wait_for_timeout(900)
-    check(page.locator(".leaflet-tile-loaded").count() > 0 and page.locator(".mf-map-note").count() == 0, "street tiles load, no warning")
-    page.screenshot(path=f"{OUT}/d1.png")
-    page.screenshot(path=f"{OUT}/d1-full.png", full_page=True)
-    page.mouse.wheel(600, 0); page.evaluate("window.scrollTo(600, window.scrollY)"); page.wait_for_timeout(200)
-    sx = page.evaluate("window.scrollX")
-    check(sx == 0, f"page can't be scrolled sideways on desktop (scrollX={sx})")
-    ctx.close()
-    b.close()
+    check(not errors, f"{tag} no script errors {errors[:2]}")
+    await b.close()
 
-print("\nFAILURES:", fails if fails else "none")
-sys.exit(1 if fails else 0)
+
+async def main():
+    async with async_playwright() as p:
+        await run(p, 390, 844)
+        await run(p, 1280, 900)
+    print(f"\n{'ALL PASSED' if not failures else f'{len(failures)} FAILED'}")
+    sys.exit(1 if failures else 0)
+
+
+asyncio.run(main())

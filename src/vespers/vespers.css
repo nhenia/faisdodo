@@ -1,0 +1,222 @@
+/* Vespers: Chien et Loup. Black bayou night, bone ink, Spanish moss, one moon. */
+
+:root {
+  --pitch: #000000; /* the night */
+  --bayou: #0e140f; /* water under moss: raised surfaces */
+  --bone: #ede8da; /* moonlit paper: text */
+  --moss: #a3ad98; /* hanging moss: secondary text (8.9:1 on pitch) */
+  --moon: #f5c542; /* the only colour: something is lit */
+  --moon-deep: #2a2105; /* text on moon */
+  --hair: rgba(237, 232, 218, 0.22);
+
+  --blackletter: "UnifrakturMaguntia", "Old English Text MT", serif;
+  --rough: "Jacquard 24", "UnifrakturMaguntia", serif;
+  --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+
+  color-scheme: dark;
+  background: var(--pitch);
+  color: var(--bone);
+  font: 400 18px/1.5 var(--body);
+  -webkit-text-size-adjust: 100%;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--pitch); }
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: var(--bone); text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--moon); outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- Moss, moon ---------- */
+
+.v-moss {
+  position: absolute; inset: 0 0 auto 0; width: 100%; height: 150px;
+  pointer-events: none; fill: none; stroke: var(--moss); stroke-linecap: round;
+  transform-origin: 50% 0; animation: v-breeze 9s ease-in-out infinite alternate;
+}
+.v-moss-limb { stroke: #3b3f35; stroke-width: 7; opacity: 1; }
+@keyframes v-breeze { from { transform: skewX(-1.5deg); } to { transform: skewX(1.5deg); } }
+
+.v-moon { display: block; overflow: visible; }
+.v-moon-halo { fill: var(--moon); opacity: 0.06; filter: blur(4px); }
+.v-moon.is-lit .v-moon-halo { opacity: 0.35; filter: blur(10px); animation: v-glow 4s ease-in-out infinite alternate; }
+.v-moon-crater { fill: #c99a1c; opacity: 0.35; }
+@keyframes v-glow { from { opacity: 0.25; } to { opacity: 0.5; } }
+
+/* ---------- Welcome (first visit only) ---------- */
+
+.v-welcome {
+  position: relative; min-height: 100svh; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 0 24px max(32px, env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto;
+}
+.v-welcome .v-moss { height: 46vh; }
+.v-welcome-moon { position: absolute; top: 15vh; right: 8%; }
+.v-mark { font: 400 44px/1 var(--blackletter); letter-spacing: 0.01em; }
+.v-mark-big { font-size: clamp(84px, 26vw, 140px); line-height: 0.85; margin-bottom: 20px; margin-left: -4px; }
+.v-welcome-line { font-size: 22px; line-height: 1.35; max-width: 22em; }
+.v-welcome-now { margin-top: 12px; color: var(--moon); font-weight: 700; }
+.v-welcome-actions { display: grid; gap: 12px; margin-top: 28px; }
+.v-welcome-small { margin-top: 16px; color: var(--moss); font-size: 16px; }
+
+/* ---------- Buttons ---------- */
+
+.v-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 24px;
+  border-radius: 999px; font-weight: 700; font-size: 18px; text-decoration: none; text-align: center;
+}
+.v-btn-moon { background: var(--moon); color: var(--moon-deep); box-shadow: 0 0 28px rgba(245, 197, 66, 0.35); }
+.v-btn-ghost { border: 2px solid var(--bone); color: var(--bone); }
+.v-link {
+  min-height: 44px; padding: 0 2px; text-decoration: underline; text-underline-offset: 0.2em; font-weight: 700;
+}
+.v-link:disabled { opacity: 1; color: var(--moss); text-decoration: none; }
+
+/* ---------- App frame ---------- */
+
+.v-app { position: relative; max-width: 640px; margin: 0 auto; padding: 0 20px 48px; overflow-x: clip; }
+.v-top { position: relative; display: flex; align-items: center; justify-content: space-between; padding-top: 70px; }
+.v-views {
+  position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 18px;
+  border: 2px solid var(--bone); border-radius: 999px; padding: 4px;
+}
+.v-views button { min-height: 48px; border-radius: 999px; font-weight: 700; }
+.v-views button[aria-pressed="true"] { background: var(--bone); color: var(--pitch); }
+
+.v-where { margin-top: 16px; }
+.v-where p { color: var(--moss); }
+.v-where strong { color: var(--bone); }
+.v-where-actions { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.v-where-error { color: var(--bone) !important; margin-top: 4px; }
+.v-search { margin-top: 8px; }
+.v-search label { display: block; font-weight: 700; }
+.v-search input {
+  width: 100%; min-height: 52px; margin-top: 6px; padding: 0 16px; font: inherit; color: var(--bone);
+  background: var(--bayou); border: 2px solid var(--bone); border-radius: 12px;
+}
+.v-search ul { margin-top: 6px; border: 1px solid var(--hair); border-radius: 12px; overflow: hidden; }
+.v-search li + li { border-top: 1px solid var(--hair); }
+.v-search li button { width: 100%; min-height: 52px; padding: 8px 16px; text-align: left; }
+.v-search li span { color: var(--moss); }
+
+/* ---------- The rod ---------- */
+
+.v-rodview { margin-top: 20px; }
+.v-rod { width: min(84vw, 340px); margin: 0 auto; aspect-ratio: 1; }
+.v-rod svg { width: 100%; height: 100%; overflow: visible; }
+.v-dial { fill: var(--bayou); stroke: var(--hair); stroke-width: 1.5; }
+.v-tick { stroke: var(--moss); stroke-width: 1.5; }
+.v-north { fill: var(--bone); font: 400 26px var(--blackletter); text-anchor: middle; }
+.v-rod-turn { transition: transform 1.4s cubic-bezier(0.3, 1.5, 0.4, 1); transform-origin: 0 0; }
+.v-rod-sway { transform-origin: 0 100px; animation: v-sway 3.2s ease-in-out infinite alternate; }
+.v-rod-wood { fill: none; stroke: #b79a6a; stroke-width: 9; stroke-linecap: round; }
+.v-rod-tip { stroke-width: 7; }
+.v-rod-bark { fill: none; stroke: #6c5634; stroke-width: 2.5; stroke-linecap: round; }
+.v-rod-bud { fill: var(--moon); filter: drop-shadow(0 0 10px var(--moon)); }
+.v-rod.is-found .v-rod-sway { animation: v-twitch 0.9s ease-out 1, v-sway 3.2s ease-in-out 0.9s infinite alternate; }
+.v-rod.is-slack .v-rod-sway { animation: v-wander 12s linear infinite; }
+.v-rod.is-slack .v-rod-bud { fill: var(--moss); filter: none; }
+@keyframes v-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes v-twitch { 0% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 50% { transform: rotate(7deg); } 75% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
+@keyframes v-wander { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+.v-find { margin-top: 8px; text-align: center; }
+.v-find-state { color: var(--moon); font-weight: 700; }
+.v-find-name { font: 400 clamp(40px, 11vw, 56px)/1 var(--blackletter); margin-top: 6px; overflow-wrap: anywhere; }
+.v-find-name.is-dark { color: var(--moss); }
+.v-find-walk { margin-top: 10px; font-size: 20px; }
+.v-num { font: 400 48px/0.8 var(--rough); vertical-align: -0.12em; margin-right: 2px; }
+.v-find-hh { margin-top: 8px; }
+.v-find-deal { margin: 10px auto 0; max-width: 28em; font-weight: 700; }
+.is-quiet { color: var(--moss); font-weight: 400; }
+.v-find-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+.v-compass { margin-top: 12px; }
+.v-hint { color: var(--moss); font-size: 16px; margin-top: 4px; }
+
+.v-also { margin-top: 32px; border-top: 1px solid var(--hair); padding-top: 16px; }
+.v-also > p { color: var(--moss); }
+.v-also li button { display: flex; width: 100%; justify-content: space-between; gap: 12px; min-height: 52px; text-align: left; align-items: center; border-bottom: 1px solid var(--hair); }
+.v-also li span { color: var(--moss); text-align: right; }
+
+/* ---------- Map ---------- */
+
+.v-map { position: relative; margin-top: 20px; }
+.v-map-canvas { height: min(62vh, 520px); border-radius: 20px; overflow: hidden; background: var(--bayou); border: 2px solid var(--bone); }
+.v-map-canvas .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.85) contrast(1.15); }
+.v-map-canvas .leaflet-control-attribution { background: rgba(0, 0, 0, 0.75); color: var(--moss); font-size: 12px; }
+.v-map-canvas .leaflet-control-attribution a { color: var(--bone); }
+.v-map-canvas .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; background: var(--pitch); color: var(--bone); border-color: var(--hair); }
+.v-map-note { margin-top: 8px; }
+.v-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--moss); font-size: 16px; }
+.v-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.v-legend .v-pin { position: static; display: inline-block; width: 16px; height: 16px; }
+
+.v-pin, .v-pin i { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.v-pin i { border: 2px solid var(--bone); background: var(--pitch); }
+.v-pin.is-lit, .v-pin.is-lit i { background: var(--moon); border-color: var(--moon); box-shadow: 0 0 18px 6px rgba(245, 197, 66, 0.55); }
+.v-pin.is-kindling i, .v-legend .v-pin.is-kindling { background: radial-gradient(circle at 35% 40%, var(--moon) 0 45%, var(--pitch) 47%); border: 2px solid var(--moon); }
+.v-pin.is-dark i, .v-legend .v-pin.is-dark { background: var(--pitch); border: 2px solid var(--moss); }
+.v-pin.is-doubt i, .v-legend .v-pin.is-doubt { background: var(--pitch); border: 2px dashed var(--bone); }
+.v-pin.is-selected i { outline: 3px solid var(--bone); outline-offset: 3px; }
+.v-you i { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--bone); border: 4px solid var(--pitch); box-shadow: 0 0 0 2px var(--bone); }
+
+/* ---------- List ---------- */
+
+.v-list { margin-top: 28px; display: grid; gap: 28px; }
+.v-group h2 { font: 400 32px/1 var(--blackletter); margin-bottom: 8px; }
+.v-group.is-lit h2 { color: var(--moon); }
+.v-group.is-dark h2, .v-group.is-doubt h2 { color: var(--moss); }
+.v-row {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; min-height: 64px; padding: 12px 0;
+  text-align: left; border-bottom: 1px solid var(--hair);
+}
+.v-row-name { font-weight: 700; font-size: 20px; }
+.v-row-walk { color: var(--moss); text-align: right; }
+.v-row-hh, .v-row-deal { grid-column: 1 / -1; }
+.v-row-deal { color: var(--moss); }
+.is-lit .v-row { border-left: 4px solid var(--moon); padding-left: 12px; }
+.is-doubt .v-row-hh { color: var(--moss); }
+
+/* ---------- Detail sheet ---------- */
+
+.v-sheet {
+  width: min(100vw, 640px); max-width: 100vw; max-height: 92svh; margin: auto auto 0; padding: 0;
+  background: var(--pitch); color: var(--bone); border: 2px solid var(--bone); border-bottom: 0; border-radius: 24px 24px 0 0;
+}
+.v-sheet::backdrop { background: rgba(0, 0, 0, 0.7); }
+.v-sheet[open] { animation: v-rise 0.28s ease-out; }
+@keyframes v-rise { from { transform: translateY(40px); opacity: 0; } }
+.v-sheet-body { position: relative; padding: 24px 20px max(28px, env(safe-area-inset-bottom)); }
+.v-close { position: absolute; top: 12px; right: 12px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
+.v-close svg { width: 24px; height: 24px; stroke: var(--bone); stroke-width: 2.5; stroke-linecap: round; }
+.v-sheet-name { font: 400 44px/1 var(--blackletter); padding-right: 56px; overflow-wrap: anywhere; }
+.v-sheet-area { color: var(--moss); margin-top: 6px; }
+.v-sheet-hh { margin-top: 18px; padding: 16px; border: 2px solid var(--bone); border-radius: 16px; display: grid; gap: 6px; }
+.v-sheet-hh.is-lit { border-color: var(--moon); box-shadow: 0 0 24px rgba(245, 197, 66, 0.25); }
+.v-sheet-hh.is-doubt { border-style: dashed; }
+.v-sheet-when { font-weight: 700; }
+.v-sheet-hh.is-lit .v-sheet-when { color: var(--moon); }
+.v-sheet-deal { font-weight: 700; }
+.v-sheet-from { font: 400 32px/1 var(--rough); }
+.v-quiet { color: var(--moss); }
+.v-byday li { padding: 4px 0; }
+.v-byday li strong { display: inline-block; width: 3em; }
+.v-byday li[aria-current] { color: var(--moon); font-weight: 700; }
+.v-sheet-note { margin-top: 14px; }
+.v-facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin-top: 18px; }
+.v-facts dt { color: var(--moss); }
+.v-hours { border-collapse: collapse; }
+.v-hours th { text-align: left; font-weight: 400; padding-right: 14px; color: var(--moss); }
+.v-hours tr[aria-current] th, .v-hours tr[aria-current] td { color: var(--bone); font-weight: 700; }
+.v-sheet-actions { display: grid; gap: 10px; margin-top: 22px; }
+.v-proof { margin-top: 18px; color: var(--moss); font-size: 16px; }
+
+/* ---------- Footer, crash ---------- */
+
+.v-foot { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--hair); color: var(--moss); display: grid; gap: 10px; font-size: 16px; }
+.v-crash { padding: 120px 0; display: grid; gap: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
