@@ -515,14 +515,15 @@
   ],
   "scope": "City of New Orleans (Orleans Parish), including the French Quarter, Marigny, Bywater, CBD, Warehouse District, Uptown, Garden District, Mid-City, Riverbend, Lakefront, Algiers and New Orleans East. Excludes Kenner, Metairie, Chalmette and every other suburb.",
   "checks": {
-    "ranAt": "2026-12-08",
+    "ranAt": "2026-12-11",
     "area": "Orleans Parish only (no Kenner, Metairie, Chalmette or other suburbs)",
     "brokenLinks": [
       "dragos"
     ],
     "outOfArea": [],
     "changedPages": [
-      "desire"
+      "desire",
+      "luke"
     ],
     "priceNotOnPage": [
       "basin",
@@ -540,9 +541,9 @@
       "blue-crab": "923a3a775f2249de",
       "bourbon-house": "051f75c4f4b615a3",
       "cooter": "9c99e4a516eafefc",
-      "desire": "3ed8ccef4adaa6f7",
+      "desire": "6b9897c4305944cb",
       "fives": "2986179c09c8175d",
-      "luke": "fa495c6ab4116d22",
+      "luke": "5721b2d61ee0345f",
       "marias": "84e116a50623cbff",
       "mosquito": "31fe330eae91dc6d",
       "otis": "69a9ab22ce10375c",
